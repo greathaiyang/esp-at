@@ -31,7 +31,7 @@ The W5500 SPI Ethernet driver is initialized automatically when the custom AT co
 - `AT+ETH=1` starts Ethernet; `AT+ETH=0` stops it.
 - `AT+CIPETH?` reports IP address, gateway, and netmask in the ESP-AT format.
 - `AT+CIPETH="<ip>"[,"<gateway>","<netmask>"]` configures a static Ethernet address and disables DHCP. If gateway and netmask are omitted, their current values are retained.
-- `AT+CIPETHDOMAIN="<domain name>"` resolves an IPv4 address using the Ethernet interface's DNS server and binds the DNS request to Ethernet, without changing the default network interface. Ethernet must have a link, an IPv4 address, and a DNS server configured (for example, through DHCP).
+- `AT+CIPETHDOMAIN="<domain name>"[,<ip network>][,<timeout>]` resolves an IPv4 address using the Ethernet interface's DNS server and binds the DNS request to Ethernet, without changing the default network interface. Ethernet must have a link, an IPv4 address, and a DNS server configured (for example, through DHCP). `<ip network>` accepts `1` or `2`; both resolve IPv4 because this command does not support IPv6. `<timeout>` is in milliseconds and ranges from `0` to `60000`; the default or `0` uses a 5-second timeout. For example, `AT+CIPETHDOMAIN="www.espressif.com",1,3000`.
 - `AT+CIPETHMAC` or `AT+CIPETHMAC?` reports the W5500 Ethernet MAC address, configured by default as the Wi-Fi station MAC plus one. `AT+CIPETHMAC="<mac>"` changes the Ethernet MAC at runtime.
 - `AT+NETIF=?` lists the supported interfaces.
 - `AT+NETIF?` reports the current default interface.

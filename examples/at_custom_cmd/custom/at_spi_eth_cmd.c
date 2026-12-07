@@ -257,7 +257,7 @@ static bool at_spi_eth_dns_make_query(const char *domain, uint8_t *packet,
 static uint8_t at_test_cmd_cipethdomain(uint8_t *cmd_name)
 {
     (void)cmd_name;
-    static const char response[] = "+CIPETHDOMAIN:<\"domain name\">\r\n";
+    static const char response[] = "+CIPETHDOMAIN:<\"domain name\">[,<ip network>][,<timeout>]\r\n";
     return at_spi_eth_write(response, sizeof(response) - 1) ?
            ESP_AT_RESULT_CODE_OK : ESP_AT_RESULT_CODE_ERROR;
 }
@@ -265,8 +265,23 @@ static uint8_t at_test_cmd_cipethdomain(uint8_t *cmd_name)
 static uint8_t at_setup_cmd_cipethdomain(uint8_t para_num)
 {
     uint8_t *domain = NULL;
-    if (para_num != 1 || esp_at_get_para_as_str(0, &domain) != ESP_AT_PARA_PARSE_RESULT_OK ||
+    int32_t ip_network = 1;
+    int32_t timeout_ms = 0;
+    if (para_num < 1 || para_num > 3 ||
+        esp_at_get_para_as_str(0, &domain) != ESP_AT_PARA_PARSE_RESULT_OK ||
         !domain) {
+        return ESP_AT_RESULT_CODE_ERROR;
+    }
+    if (para_num >= 2 &&
+        (esp_at_get_para_as_digit(1, &ip_network) != ESP_AT_PARA_PARSE_RESULT_OK ||
+         (ip_network != 1 && ip_network != 2))) {
+        ESP_LOGE(TAG, "Ethernet DNS supports IPv4 network types 1 and 2");
+        return ESP_AT_RESULT_CODE_ERROR;
+    }
+    if (para_num == 3 &&
+        (esp_at_get_para_as_digit(2, &timeout_ms) != ESP_AT_PARA_PARSE_RESULT_OK ||
+         timeout_ms < 0 || timeout_ms > 60000)) {
+        ESP_LOGE(TAG, "invalid Ethernet DNS timeout; expected 0 to 60000 ms");
         return ESP_AT_RESULT_CODE_ERROR;
     }
 
@@ -308,7 +323,11 @@ static uint8_t at_setup_cmd_cipethdomain(uint8_t para_num)
         goto cleanup;
     }
 
-    struct timeval timeout = {.tv_sec = 5, .tv_usec = 0};
+    int32_t receive_timeout_ms = timeout_ms == 0 ? 5000 : timeout_ms;
+    struct timeval timeout = {
+        .tv_sec = receive_timeout_ms / 1000,
+        .tv_usec = (receive_timeout_ms % 1000) * 1000,
+    };
     if (setsockopt(sock, SOL_SOCKET, SO_RCVTIMEO, &timeout, sizeof(timeout)) != 0) {
         ESP_LOGE(TAG, "failed to set Ethernet DNS timeout: errno %d", errno);
         goto cleanup;
@@ -343,8 +362,7 @@ static uint8_t at_setup_cmd_cipethdomain(uint8_t para_num)
         goto cleanup;
     }
 
-    int output_len = snprintf((char *)packet, sizeof(packet), "+CIPETHDOMAIN:\"%s\",\"%s\"\r\n",
-                              (char *)domain, ip_address);
+    int output_len = snprintf((char *)packet, sizeof(packet), "+CIPETHDOMAIN:\"%s\"\r\n", ip_address);
     if (output_len < 0 || output_len >= (int)sizeof(packet) ||
         !at_spi_eth_write((char *)packet, (size_t)output_len)) {
         ESP_LOGE(TAG, "failed to write Ethernet DNS response");
@@ -931,8 +949,8 @@ static void at_spi_eth_ip_event_handler(void *arg, esp_event_base_t event_base,
 static const esp_at_cmd_struct at_spi_eth_cmds[] = {
     {"+ETH", at_test_cmd_eth, at_query_cmd_eth, at_setup_cmd_eth, NULL},
     {"+CIPETH", NULL, at_query_cmd_cipeth, at_setup_cmd_cipeth, NULL},
-    {"+CIPETHDOMAIN", NULL, NULL, at_setup_cmd_cipethdomain, NULL},
-    {"+CIPETHMAC", NULL, at_query_cmd_eth_mac, at_setup_cmd_eth_mac, at_query_cmd_eth_mac},
+    {"+CIPETHDOMAIN", at_test_cmd_cipethdomain, NULL, at_setup_cmd_cipethdomain, NULL},
+    {"+CIPETHMAC", NULL, at_query_cmd_eth_mac, at_setup_cmd_eth_mac, NULL},
     {"+NETIF", NULL, at_query_cmd_netif, at_setup_cmd_netif, NULL},
 };
 
