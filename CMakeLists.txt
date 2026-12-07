@@ -7,15 +7,25 @@ cmake_minimum_required(VERSION 3.16)
 set(IDF_PATH ${CMAKE_SOURCE_DIR}/esp-idf)
 
 # set the module_config dir
-string(TOLOWER $ENV{ESP_AT_MODULE_NAME} ESP_AT_MODULE_NAME_LOWER)
-string(STRIP ${ESP_AT_MODULE_NAME_LOWER} ESP_AT_MODULE_NAME_LOWER)
-string(STRIP $ENV{ESP_AT_MODULE_NAME} ESP_AT_MODULE_NAME)
-set(ESP_AT_MODULE_CONFIG_DIR ${CMAKE_SOURCE_DIR}/module_config/module_${ESP_AT_MODULE_NAME_LOWER})
+string(STRIP "$ENV{ESP_AT_MODULE_NAME}" ESP_AT_MODULE_NAME)
+if (ESP_AT_MODULE_NAME STREQUAL "")
+    set(ESP_AT_MODULE_NAME "default")
+endif()
+string(TOLOWER "${ESP_AT_MODULE_NAME}" ESP_AT_MODULE_NAME_LOWER)
+set(ESP_AT_MODULE_CONFIG_DIR "${CMAKE_SOURCE_DIR}/module_config/module_${ESP_AT_MODULE_NAME_LOWER}")
 if (NOT EXISTS "${ESP_AT_MODULE_CONFIG_DIR}")
-    string(SUBSTRING "$ENV{ESP_AT_PROJECT_PLATFORM}" 9 31 PLATFORM_NAME) # remove PLATFORM_
-    string(STRIP ${PLATFORM_NAME} PLATFORM_NAME)
-    string(TOLOWER ${PLATFORM_NAME} ESP_AT_PLATFORM_NAME_LOWER)
-    set(ESP_AT_MODULE_CONFIG_DIR ${CMAKE_SOURCE_DIR}/module_config/module_${ESP_AT_PLATFORM_NAME_LOWER}_default)
+    string(STRIP "$ENV{ESP_AT_PROJECT_PLATFORM}" ESP_AT_PROJECT_PLATFORM)
+    if (ESP_AT_PROJECT_PLATFORM MATCHES "^PLATFORM_.+")
+        string(REGEX REPLACE "^PLATFORM_" "" PLATFORM_NAME "${ESP_AT_PROJECT_PLATFORM}")
+    elseif (DEFINED IDF_TARGET AND NOT "${IDF_TARGET}" STREQUAL "")
+        set(PLATFORM_NAME "${IDF_TARGET}")
+    elseif (DEFINED CACHE{IDF_TARGET})
+        get_property(PLATFORM_NAME CACHE IDF_TARGET PROPERTY VALUE)
+    else()
+        message(FATAL_ERROR "Set ESP_AT_MODULE_NAME/ESP_AT_PROJECT_PLATFORM or configure IDF_TARGET before running CMake.")
+    endif()
+    string(TOLOWER "${PLATFORM_NAME}" ESP_AT_PLATFORM_NAME_LOWER)
+    set(ESP_AT_MODULE_CONFIG_DIR "${CMAKE_SOURCE_DIR}/module_config/module_${ESP_AT_PLATFORM_NAME_LOWER}_default")
 endif()
 
 SET(ENV{ESP_AT_PROJECT_PATH} ${CMAKE_SOURCE_DIR})
@@ -128,7 +138,7 @@ endif()
 
 # Apply possible patches before generating sdkconfig
 execute_process(
-    COMMAND ${PYTHON} $ENV{ESP_AT_PROJECT_PATH}/tools/patch.py $ENV{ESP_AT_PROJECT_PATH}/patches ${IDF_TARGET} before_sdkconfig
+    COMMAND "${PYTHON}" "$ENV{ESP_AT_PROJECT_PATH}/tools/patch.py" "$ENV{ESP_AT_PROJECT_PATH}/patches" "${IDF_TARGET}" before_sdkconfig
     RESULT_VARIABLE result
     OUTPUT_VARIABLE output
     ERROR_VARIABLE error
@@ -158,7 +168,7 @@ endif()
 
 # Apply possible patches after generating sdkconfig
 execute_process(
-    COMMAND ${PYTHON} $ENV{ESP_AT_PROJECT_PATH}/tools/patch.py $ENV{ESP_AT_PROJECT_PATH}/patches ${IDF_TARGET} after_sdkconfig
+    COMMAND "${PYTHON}" "$ENV{ESP_AT_PROJECT_PATH}/tools/patch.py" "$ENV{ESP_AT_PROJECT_PATH}/patches" "${IDF_TARGET}" after_sdkconfig
     RESULT_VARIABLE result
     OUTPUT_VARIABLE output
     ERROR_VARIABLE error

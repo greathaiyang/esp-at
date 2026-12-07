@@ -1,0 +1,87 @@
+menu "AT Custom SPI Ethernet (W5500)"
+
+config AT_SPI_ETHERNET_ENABLED
+    bool "Enable W5500 SPI Ethernet"
+    default y
+    select ETH_USE_SPI_ETHERNET
+    select ETH_SPI_ETHERNET_W5500
+    help
+        Initialize a W5500 SPI Ethernet interface when custom AT commands start.
+
+if AT_SPI_ETHERNET_ENABLED
+
+config AT_SPI_ETH_SPI_HOST
+    int "SPI host"
+    range 1 2
+    default 1
+    help
+        SPI host used by the W5500.
+
+config AT_SPI_ETH_SPI_CLOCK_MHZ
+    int "SPI clock speed (MHz)"
+    range 1 80
+    default 16
+
+config AT_SPI_ETH_SPI_SCLK_GPIO
+    int "SPI SCLK GPIO"
+    range 0 48
+    default 14 if IDF_TARGET_ESP32
+    default 12 if IDF_TARGET_ESP32S2 || IDF_TARGET_ESP32S3
+    default 6 if IDF_TARGET_ESP32C2 || IDF_TARGET_ESP32C3 || IDF_TARGET_ESP32C6 || IDF_TARGET_ESP32C61
+    default 4 if IDF_TARGET_ESP32H2
+    default 8 if IDF_TARGET_ESP32C5
+    default 33 if IDF_TARGET_ESP32P4
+
+config AT_SPI_ETH_SPI_MOSI_GPIO
+    int "SPI MOSI GPIO"
+    range 0 48
+    default 13 if IDF_TARGET_ESP32
+    default 11 if IDF_TARGET_ESP32S2 || IDF_TARGET_ESP32S3
+    default 7 if IDF_TARGET_ESP32C2 || IDF_TARGET_ESP32C3 || IDF_TARGET_ESP32C6 || IDF_TARGET_ESP32C61
+    default 5 if IDF_TARGET_ESP32H2
+    default 10 if IDF_TARGET_ESP32C5
+    default 32 if IDF_TARGET_ESP32P4
+
+config AT_SPI_ETH_SPI_MISO_GPIO
+    int "SPI MISO GPIO"
+    range 0 48
+    default 12 if IDF_TARGET_ESP32
+    default 13 if IDF_TARGET_ESP32S2 || IDF_TARGET_ESP32S3
+    default 2 if IDF_TARGET_ESP32C2 || IDF_TARGET_ESP32C3 || IDF_TARGET_ESP32C6 || IDF_TARGET_ESP32C61
+    default 0 if IDF_TARGET_ESP32H2
+    default 9 if IDF_TARGET_ESP32C5
+    default 24 if IDF_TARGET_ESP32P4
+
+config AT_SPI_ETH_CS_GPIO
+    int "W5500 CS GPIO"
+    range 0 48
+    default 15 if IDF_TARGET_ESP32
+    default 10 if IDF_TARGET_ESP32S2 || IDF_TARGET_ESP32S3 || IDF_TARGET_ESP32C2 || IDF_TARGET_ESP32C3
+    default 3 if IDF_TARGET_ESP32C5 || IDF_TARGET_ESP32C6 || IDF_TARGET_ESP32C61
+    default 1 if IDF_TARGET_ESP32H2
+    default 21 if IDF_TARGET_ESP32P4
+
+config AT_SPI_ETH_INT_GPIO
+    int "W5500 interrupt GPIO (-1 for polling)"
+    range -1 48
+    default 4 if IDF_TARGET_ESP32 || IDF_TARGET_ESP32S2 || IDF_TARGET_ESP32C2 || IDF_TARGET_ESP32C3 || IDF_TARGET_ESP32C5 || IDF_TARGET_ESP32C6 || IDF_TARGET_ESP32S3
+    default 0 if IDF_TARGET_ESP32C61
+    default 10 if IDF_TARGET_ESP32H2
+    default 48 if IDF_TARGET_ESP32P4
+    help
+        Set to -1 to poll the W5500 instead of using its interrupt output.
+
+config AT_SPI_ETH_POLLING_MS
+    int "W5500 polling interval (ms)"
+    range 1 1000
+    default 10
+    depends on AT_SPI_ETH_INT_GPIO < 0
+
+config AT_SPI_ETH_PHY_RESET_GPIO
+    int "W5500 reset GPIO (-1 if not connected)"
+    range -1 48
+    default -1
+
+endif # AT_SPI_ETHERNET_ENABLED
+
+endmenu

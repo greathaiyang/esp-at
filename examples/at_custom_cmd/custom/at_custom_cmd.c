@@ -7,6 +7,7 @@
 #include <string.h>
 #include <stdbool.h>
 #include "esp_at.h"
+#include "at_spi_eth_cmd.h"
 
 static uint8_t at_test_cmd_test(uint8_t *cmd_name)
 {
@@ -75,7 +76,15 @@ static const esp_at_cmd_struct at_custom_cmd[] = {
 
 bool esp_at_custom_cmd_register(void)
 {
-    return esp_at_custom_cmd_array_regist(at_custom_cmd, sizeof(at_custom_cmd) / sizeof(esp_at_cmd_struct));
+    if (!at_spi_eth_cmd_register()) {
+        return false;
+    }
+
+    if (!esp_at_custom_cmd_array_regist(at_custom_cmd, sizeof(at_custom_cmd) / sizeof(esp_at_cmd_struct))) {
+        return false;
+    }
+
+    return true;
 }
 
 ESP_AT_CMD_SET_INIT_FN(esp_at_custom_cmd_register, 1);
