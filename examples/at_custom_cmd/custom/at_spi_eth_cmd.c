@@ -703,7 +703,7 @@ static uint8_t at_query_cmd_eth_mac(uint8_t *cmd_name)
         return ESP_AT_RESULT_CODE_ERROR;
     }
 
-    char response[32];
+    char response[40];
     int len = snprintf(response, sizeof(response), "+CIPETHMAC:\"%02x:%02x:%02x:%02x:%02x:%02x\"\r\n",
                        mac[0], mac[1], mac[2], mac[3], mac[4], mac[5]);
     if (len < 0 || len >= (int)sizeof(response) || !at_spi_eth_write(response, (size_t)len)) {
@@ -877,16 +877,16 @@ static void at_spi_eth_event_handler(void *arg, esp_event_base_t event_base,
     } else if (event_id == ETHERNET_EVENT_START) {
         at_spi_eth_set_started(true);
         at_spi_eth_set_link_up(false);
-        // urc = "+ETH_STARTED\r\n";
+        //urc = "+ETH_STARTED\r\n";
     } else if (event_id == ETHERNET_EVENT_STOP) {
         at_spi_eth_set_started(false);
         at_spi_eth_set_link_up(false);
-        // urc = "+ETH_STOPPED\r\n";
+        //urc = "+ETH_STOPPED\r\n";
     } else {
         return ;
     }
 
-    if (!at_spi_eth_write(urc, strlen(urc))) {
+    if (urc && !at_spi_eth_write(urc, strlen(urc))) {
         ESP_LOGE(TAG, "failed to write Ethernet event URC");
     }
 }
