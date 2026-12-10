@@ -504,7 +504,7 @@ static bool at_spi_eth_init(void)
     esp_netif_inherent_config_t netif_inherent_config = ESP_NETIF_INHERENT_DEFAULT_ETH();
     netif_inherent_config.if_key = ETH_NETIF_KEY;
     netif_inherent_config.if_desc = "eth";
-    netif_inherent_config.route_prio = 110;
+    // netif_inherent_config.route_prio = 110;
     esp_netif_config_t netif_config = {
         .base = &netif_inherent_config,
         .stack = ESP_NETIF_NETSTACK_DEFAULT_ETH,
