@@ -23,6 +23,7 @@
 #include "esp_eth_mac_spi.h"
 #include "esp_eth_phy.h"
 #include "esp_log.h"
+#include "esp_mac.h"
 #include "esp_netif.h"
 #include "esp_netif_ip_addr.h"
 #include "esp_wifi.h"
@@ -486,16 +487,10 @@ static bool at_spi_eth_init(void)
     }
 
     uint8_t eth_mac[6];
-    err = esp_wifi_get_mac(WIFI_IF_STA, eth_mac);
+    err = esp_read_mac(eth_mac, ESP_MAC_ETH);
     if (err != ESP_OK) {
-        ESP_LOGE(TAG, "failed to get Wi-Fi station MAC: %s", esp_err_to_name(err));
+        ESP_LOGE(TAG, "failed to get Ethernet MAC from eFuse base address: %s", esp_err_to_name(err));
         goto fail;
-    }
-    for (int i = sizeof(eth_mac) - 1; i >= 0; i--) {
-        eth_mac[i]++;
-        if (eth_mac[i] != 0) {
-            break;
-        }
     }
     err = esp_eth_ioctl(s_eth_handle, ETH_CMD_S_MAC_ADDR, eth_mac);
     if (err != ESP_OK) {
