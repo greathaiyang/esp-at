@@ -55,6 +55,8 @@ static void at_spi_eth_event_handler(void *arg, esp_event_base_t event_base,
 static void at_spi_eth_ip_event_handler(void *arg, esp_event_base_t event_base,
                                         int32_t event_id, void *event_data);
 
+/// export AT_CUSTOM_COMPONENTS="$PWD/examples/at_custom_cmd" ./build.py build
+
 static bool at_spi_eth_get_started(void)
 {
     bool started;
