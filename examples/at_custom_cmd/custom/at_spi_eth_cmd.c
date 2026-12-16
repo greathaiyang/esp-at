@@ -63,7 +63,7 @@ static void at_spi_eth_ip_event_handler(void *arg, esp_event_base_t event_base,
 /// SCLK -- IO6
 /// CS ---- IO0
 /// RST --- IO27
-/// INT --- IO
+/// INT --- IO26
 
 static bool at_spi_eth_get_started(void)
 {
@@ -277,6 +277,10 @@ static uint8_t at_setup_cmd_cipethdomain(uint8_t para_num)
     uint8_t *domain = NULL;
     int32_t ip_network = 1;
     int32_t timeout_ms = 0;
+    if (!s_eth_netif) {
+        ESP_LOGE(TAG, "Ethernet network interface is not initialized");
+        return ESP_AT_RESULT_CODE_ERROR;
+    }
     if (para_num < 1 || para_num > 3 ||
         esp_at_get_para_as_str(0, &domain) != ESP_AT_PARA_PARSE_RESULT_OK ||
         !domain) {
@@ -387,6 +391,9 @@ cleanup:
 
 static esp_err_t at_spi_eth_configure_static_ip(const esp_netif_ip_info_t *ip_info)
 {
+    if (!s_eth_netif) {
+        return ESP_ERR_INVALID_STATE;
+    }
     esp_netif_dhcp_status_t dhcp_status;
     esp_err_t err = esp_netif_dhcpc_get_status(s_eth_netif, &dhcp_status);
     if (err != ESP_OK) {
@@ -627,8 +634,20 @@ static uint8_t at_setup_cmd_eth(uint8_t para_num)
         return ESP_AT_RESULT_CODE_ERROR;
     }
 
+    if (enable && !s_eth_handle) {
+        if (!at_spi_eth_init()) {
+            ESP_LOGE(TAG, "failed to initialize Ethernet");
+            return ESP_AT_RESULT_CODE_ERROR;
+        }
+    }
+
     if ((enable != 0) == at_spi_eth_get_started()) {
         return ESP_AT_RESULT_CODE_OK;
+    }
+
+    if (!s_eth_handle) {
+        ESP_LOGE(TAG, "Ethernet is not initialized");
+        return ESP_AT_RESULT_CODE_ERROR;
     }
 
     esp_err_t err = enable ? esp_eth_start(s_eth_handle) : esp_eth_stop(s_eth_handle);
@@ -654,6 +673,10 @@ static uint8_t at_test_cmd_cipeth(uint8_t *cmd_name)
 static uint8_t at_query_cmd_cipeth(uint8_t *cmd_name)
 {
     (void)cmd_name;
+    if (!s_eth_netif) {
+        ESP_LOGE(TAG, "Ethernet network interface is not initialized");
+        return ESP_AT_RESULT_CODE_ERROR;
+    }
     esp_netif_ip_info_t ip_info = {0};
     esp_err_t err = esp_netif_get_ip_info(s_eth_netif, &ip_info);
     if (err != ESP_OK) {
@@ -694,6 +717,10 @@ static uint8_t at_setup_cmd_cipeth(uint8_t para_num)
     if (para_num != 1 && para_num != 3) {
         return ESP_AT_RESULT_CODE_ERROR;
     }
+    if (!s_eth_netif) {
+        ESP_LOGE(TAG, "Ethernet network interface is not initialized");
+        return ESP_AT_RESULT_CODE_ERROR;
+    }
 
     esp_netif_ip_info_t ip_info = {0};
     esp_err_t err = esp_netif_get_ip_info(s_eth_netif, &ip_info);
@@ -718,6 +745,10 @@ static uint8_t at_setup_cmd_cipeth(uint8_t para_num)
 static uint8_t at_query_cmd_eth_mac(uint8_t *cmd_name)
 {
     (void)cmd_name;
+    if (!s_eth_handle) {
+        ESP_LOGE(TAG, "Ethernet is not initialized");
+        return ESP_AT_RESULT_CODE_ERROR;
+    }
     uint8_t mac[6];
     esp_err_t err = esp_eth_ioctl(s_eth_handle, ETH_CMD_G_MAC_ADDR, mac);
     if (err != ESP_OK) {
@@ -774,6 +805,11 @@ static bool at_spi_eth_parse_mac(const char *mac_string, uint8_t mac[6])
 
 static uint8_t at_setup_cmd_eth_mac(uint8_t para_num)
 {
+    if (!s_eth_handle || !s_eth_netif) {
+        ESP_LOGE(TAG, "Ethernet is not initialized");
+        return ESP_AT_RESULT_CODE_ERROR;
+    }
+
     uint8_t *mac_string = NULL;
     uint8_t mac[6];
     uint8_t old_mac[6];
@@ -964,7 +1000,7 @@ bool at_spi_eth_cmd_register(void)
 {
 #if CONFIG_AT_SPI_ETHERNET_ENABLED
     if (!at_spi_eth_init()) {
-        return false;
+        ESP_LOGE(TAG, "startup initialization failed; Ethernet AT commands remain available");
     }
     if (!esp_at_custom_cmd_array_regist(at_spi_eth_cmds,
                                         sizeof(at_spi_eth_cmds) / sizeof(at_spi_eth_cmds[0]))) {
