@@ -35,7 +35,7 @@ The W5500 SPI Ethernet driver is initialized automatically when the custom AT co
 - `AT+CIPETHMAC` or `AT+CIPETHMAC?` reports the W5500 Ethernet MAC address, configured by default as the Wi-Fi station MAC plus one. `AT+CIPETHMAC="<mac>"` changes the Ethernet MAC at runtime.
 - `AT+NETIF=?` lists the supported interfaces.
 - `AT+NETIF?` reports the current default interface.
-- `AT+NETIF="ETH"` or `AT+NETIF="WIFI"` selects the default interface. Ethernet has the higher automatic route priority when both interfaces have an IP address; Wi-Fi can be selected explicitly with `AT+NETIF="WIFI"`.
+- `AT+NETIF="ETH"` or `AT+NETIF="WIFI"` selects the default interface. Wi-Fi has the higher automatic route priority when both interfaces have an IP address; either interface can be selected explicitly with `AT+NETIF`.
 - Ethernet events are reported as unsolicited messages: `+ETH_STARTED`, `+ETH_STOPPED`, `+ETH_CONNECTED`, `+ETH_DISCONNECTED`, `+ETH_GOT_IP:<ip>`, and `+ETH_LOST_IP`.
 
 The Wi-Fi interface remains connected when the default interface is changed. Changing the default route affects new network connections; established TCP sessions cannot be migrated to another interface because their local IP address and connection state are already fixed. Close and recreate those sessions to use the newly selected interface.
